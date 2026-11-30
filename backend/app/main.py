@@ -17,7 +17,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 
 from . import config
 from .analyzer import analyze_policy, audit_platform_policy
@@ -110,6 +110,8 @@ app.add_middleware(
 @app.middleware("http")
 async def guard_browser_requests(request: Request, call_next):
     """CORS alone cannot stop a no-cors POST from changing the kill switch."""
+    if request.url.path == "/favicon.ico":
+        return await call_next(request)
     origin = request.headers.get("origin")
     extension_origin = origin is not None and re.fullmatch(
         _CHROME_EXTENSION_ORIGIN, origin
@@ -118,7 +120,7 @@ async def guard_browser_requests(request: Request, call_next):
         return JSONResponse({"detail": {"code": "ORIGIN_DENIED", "message": "Browser origin is not allowed."}}, status_code=403)
     if not extension_origin and (
         request.headers.get("sec-fetch-site") in {"cross-site", "same-site"}
-        or request.headers.get("sec-fetch-mode") == "no-cors"
+        or (request.method not in {"GET", "HEAD"} and request.headers.get("sec-fetch-mode") == "no-cors")
     ):
         return JSONResponse({"detail": {"code": "ORIGIN_DENIED", "message": "Cross-site request is not allowed."}}, status_code=403)
     return await call_next(request)
@@ -400,7 +402,7 @@ def _load_audit_event_ids() -> None:
         return
     try:
         with _AUDIT_LOCK:
-            with _AUDIT_LOG.open("r", encoding="utf-8") as handle:
+            with _AUDIT_LOG.open("r", encoding="utf-8-sig", errors="replace") as handle:
                 for line in handle:
                     try:
                         record = json.loads(line)
@@ -409,7 +411,7 @@ def _load_audit_event_ids() -> None:
                     event_id = record.get("event_id")
                     if isinstance(event_id, str) and event_id:
                         _AUDIT_EVENT_IDS.add(event_id)
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         logger.warning("Audit index could not be loaded (%s): %s", _AUDIT_LOG, exc)
 
 
@@ -497,6 +499,25 @@ def _require_active(url: str, generation: int | None = None) -> None:
             status_code=409,
             detail={"code": "SCAN_SUPERSEDED", "message": "This scan belongs to an earlier kill/reset generation. Start a new scan."},
         )
+
+
+@app.get("/", tags=["system"])
+def root() -> dict[str, str]:
+    """Root status and API service discovery."""
+    return {
+        "status": "online",
+        "service": "PROTEX Autonomous Privacy Guardian API",
+        "version": "0.1.0",
+        "docs": "/docs",
+        "health": "/health",
+        "traces": "/traces",
+    }
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """Handle browser favicon requests cleanly."""
+    return Response(status_code=204)
 
 
 @app.get("/health")
@@ -834,7 +855,7 @@ def get_traces(limit: int = 50) -> dict:
 
     try:
         with _AUDIT_LOCK:
-            lines = _AUDIT_LOG.read_text(encoding="utf-8").splitlines()
+            lines = _AUDIT_LOG.read_text(encoding="utf-8-sig", errors="replace").splitlines()
 
         records = []
         total_scans = 0
@@ -903,7 +924,7 @@ def get_traces(limit: int = 50) -> dict:
                 "canaries_neutralized": canaries_neutralized,
             },
         }
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         logger.warning("Failed to read audit log: %s", exc)
         return empty_result
 

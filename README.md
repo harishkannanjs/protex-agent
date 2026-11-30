@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="extension/icons/icon128.png" width="128" height="128" alt="Protex Logo">
+</p>
+
 # Protex: Evidence-Grounded Privacy Guardian & Autonomous Identity Radar
 
 > **Agentware 2026 Hackathon — Open Track**  

@@ -151,6 +151,14 @@ body {
   gap: 8px;
 }
 
+.brand-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.45));
+}
+
 .brand-icon {
   font-size: 19px;
   line-height: 1;
