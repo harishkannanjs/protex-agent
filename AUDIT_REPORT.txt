@@ -1,0 +1,273 @@
+Reliable Domain Policy Analysis — Architecture & Phased Plan
+What?
+Replace the current “find one page and extract one clause” flow with a domain-level policy discovery, applicability checking, evidence analysis, and reporting pipeline.
+Your direction is right: if the current page has no policy, search the broader site. However, there is no standard endpoint that lists every domain’s policies. Public policies can also be JavaScript-rendered, hosted on another organizational domain, geographically restricted, or temporarily blocked.
+The achievable contract is:
+Find the best-supported applicable policies within explicit limits, analyze the retrieved evidence, and clearly report anything missing, inaccessible, ambiguous, or incomplete.
+It must never turn failure to retrieve evidence into “this platform is safe.”
+How?
+1. Architecture
+Keep the existing FastAPI backend, Chrome extension, HTTP fetchers, sanitization, and Gemini integration. No database, vector store, crawler service, or autonomous browser fleet is necessary.
+Chrome extension
+  │ Target URL + optional product/audience/region context
+  ▼
+Scan coordinator
+  ├── Target validation, deadlines, cancellation, kill switch
+  ├── Independent breach lookup
+  │
+  └── Policy pipeline
+        │
+        ├── Discover candidate documents
+        ├── Validate ownership signals and applicability
+        ├── Retrieve and classify documents
+        ├── Extract sections with source locations
+        ├── Analyze all selected sections within budget
+        ├── Validate quotations and evidence references
+        └── Report findings, sources, coverage, and limitations
+  ▼
+UI: findings + applicable policies + explicit unresolved states
+Important separation: fetching succeeded, the policy applies, and analysis succeeded are three different outcomes.
+2. Domain-wide policy discovery
+Replace the current first-success resolver with a bounded discovery graph.
+Discovery rounds
+Round	Sources
+1	Available current-page links, homepage links, common privacy/legal paths
+2	Linked privacy centers, legal hubs, localized policy links
+3	Sitemap declarations in robots.txt, /sitemap.xml, bounded sitemap indexes
+4	Relevant supplements and related documents linked from selected policies
+Fallback	User supplies a policy URL or captures an already-open rendered policy page
+Run homepage discovery even when the original account/feed page cannot be fetched.
+Classify discovered documents separately:
+- Main privacy policy.
+- Regional or product-specific privacy supplements.
+- Cookie policy.
+- Terms and other legal policies.
+- Audience-specific notices: donors, employees, applicants, merchants, children.
+Do not merge these indiscriminately. An employee notice is not the privacy policy for ordinary customers.
+Every candidate retains:
+- Discovery source and link label.
+- Requested and final URL.
+- Document title and type.
+- Product, audience, language, and stated regional scope.
+- Retrieval outcome and rejection reason.
+- Retrieval timestamp and content hash.
+Selection must not depend on response speed. Rank candidates after each bounded round.
+Applicability rules
+1. Explicit product/audience scope outweighs a generic privacy keyword.
+2. A donor/employee/applicant notice cannot substitute for a general service policy.
+3. Same-domain hosting is useful evidence, not proof of applicability.
+4. Cross-domain policies require an explicit linkage chain and matching scope.
+5. Country suffix alone does not establish applicable law.
+6. If competing policies remain plausible, return “Choose the applicable policy”, not a silent guess.
+This directly addresses the Wikipedia donor-policy mismatch.
+3. Reliable document loading
+Extend the existing fetcher rather than replacing its security controls.
+Required changes:
+- Reuse documents retrieved during discovery; avoid unnecessary refetches.
+- Return structured failures: blocked, timeout, unsupported format, too large, rendering required.
+- Support bounded decompression rather than rejecting every compressed response.
+- Preserve charset, content type, final URL, and retrieval metadata.
+- Detect challenge pages and empty JavaScript shells; do not analyze them as policies.
+- Retain DNS pinning, redirect validation, TLS verification, and canary checks.
+JavaScript policies
+Use explicitly authorized capture of an already-open Chrome policy tab.
+- Add the necessary scripting permission.
+- Require a user action and preview before submission.
+- Capture policy content, not cookies, browser storage, or form values.
+- Explain that submitted text is processed by the local backend and Gemini.
+- Bind capture approval to the exact document snapshot and URL.
+- Mark the source as a browser snapshot, not a backend-verified HTTP retrieval.
+Do not automatically navigate arbitrary websites or bypass CAPTCHAs.
+PDFs
+Add guarded PDF retrieval and an isolated parser process:
+- Byte, page, memory, and execution-time limits.
+- Page-number citations.
+- Explicit outcomes for encrypted, image-only, or unreadable PDFs.
+- No claim of full coverage when OCR would be required but is unavailable.
+4. Evidence-based analysis
+Replace the single-clause response with section-level, multi-finding analysis.
+Processing
+1. Extract canonical document text and stable section IDs.
+2. Preserve headings, definitions, exceptions, and surrounding context.
+3. Split long documents into overlapping sections.
+4. Analyze sections within explicit model budgets.
+5. Validate every quotation against the corresponding canonical document.
+6. Deduplicate findings and summarize only supported evidence.
+Each finding should contain:
+category
+explanation
+potential_concern_level
+document_id
+section_id
+exact_quote
+source_location
+applicability_caveats
+Suggested categories:
+- Collection.
+- Sharing and sale.
+- Advertising and tracking.
+- Retention.
+- Deletion and other user rights.
+- International transfers.
+- Children’s data.
+- Automated decision-making, where stated.
+The model must treat policy text as untrusted data, have no tools, and return schema-constrained results.
+Quotation validation proves where evidence came from—not that its interpretation is legally correct. The UI should say “Potential privacy concern,” not “Liability identified.”
+Coverage accounting
+Freeze a document manifest before analysis. Keep unavailable required supplements and failed sections in that manifest.
+Report separately:
+- Documents discovered and selected.
+- Documents unavailable or excluded.
+- Sections processed versus eligible sections.
+- Whether processing stopped because of time, size, or model limits.
+“Complete” means the declared document set was processed, not “every policy on the internet was discovered” or “every possible concern was identified.”
+5. API and UI contract
+Introduce POST /v2/scan, keeping the existing /scan temporarily as a compatibility adapter.
+Core response:
+request_id
+scan_id
+requested_url
+
+security:
+  original_page_state
+  kill_switch_state
+
+discovery:
+  state
+  candidates
+  selected_document_ids
+  limitations
+
+documents:
+  source, type, applicability, retrieval_state, timestamp
+
+analysis:
+  state
+  coverage
+  findings
+  errors
+
+breach:
+  state
+  evidence
+
+actions:
+  eligibility
+  reasons
+Keep discovery and analysis states independent:
+Outcome	UI wording
+Applicable policy selected	“Policy located”
+Multiple plausible policies	“Policy selection needed”
+Search exhausted	“No applicable policy located within search limits”
+Access blocked	“Policy could not be retrieved”
+JavaScript rendering needed	“Open the policy to capture its content”
+Some sources/sections missing	“Partial analysis”
+Model unavailable	“Analysis unavailable”
+No supported concerns extracted	“No specific concerns identified in the analyzed text”
+Remove “No Action Required” as an automatic conclusion.
+Display the source URL, document audience, retrieval time, quotations, and coverage alongside findings.
+Fix tab/result isolation
+Snapshot these values when starting a scan:
+requestId, tabId, requestedUrl, navigationGeneration
+Attach results only to that snapshot. Switching tabs must not attach one website’s result to another. Discard results for superseded requests or navigated pages.
+6. Operating limits and safety
+Recommended initial defaults—not promises of exhaustive discovery:
+Limit	Default
+Candidate policy URLs	40
+Total outbound attempts, including redirects/retries	60
+Discovery link depth from homepage	2
+Additional supplement-link depth	1
+Sitemap documents	3
+Selected documents	8
+Global concurrent fetches	4
+Concurrent fetches per host	2
+HTML document limit	2 MB
+PDF document limit	10 MB
+Aggregate downloaded/decoded content	20 MB
+Discovery and retrieval deadline	90 seconds
+Analysis deadline	60 seconds
+Hitting any limit must produce a visible limitation, not silently drop evidence.
+Additional requirements:
+- Bound scan admission and model concurrency.
+- Stop scheduling work after cancellation or disconnect.
+- Keep permits occupied until running threads actually finish.
+- Preserve global canary precedence and kill-generation checks.
+- Apply SSRF controls to sitemap URLs, supplements, and every redirect.
+- Parse XML with external entities and DTDs disabled.
+- Respect access restrictions and applicable crawler directives.
+- Restrict the backend to loopback, validate Host and the configured extension origin, and protect content-upload operations with a paired installation credential.
+- Do not log captured content, credentials, or sensitive URL query strings.
+Phased implementation
+Phase 1 — Honest outcomes and correct result ownership
+Changes
+- Define typed discovery, retrieval, analysis, and coverage outcomes.
+- Add the scan coordinator and /v2/scan.
+- Remove ordinary-page fallback as a substitute privacy policy.
+- Keep breach lookup independent of policy failure.
+- Fix immutable tab/request identity and stale-response handling.
+- Update misleading UI labels.
+- Map incomplete legacy results to UNKNOWN, with drafting disabled.
+Exit criteria
+- An inaccessible feed page does not prevent homepage policy discovery.
+- Missing evidence never produces a reassuring safety conclusion.
+- Switching tabs cannot misattribute a result.
+Phase 2 — Domain-level discovery and applicability
+Changes
+- Implement discovery rounds, provenance, deduplication, and budgets.
+- Add legal-hub and sitemap discovery.
+- Replace first-response selection with deterministic applicability ranking.
+- Return candidate choices when scope is ambiguous.
+- Add short-lived discovery tokens so candidate selection can continue without trusting arbitrary client-supplied candidate IDs.
+Exit criteria
+- A donor policy cannot silently become the ordinary-reader policy.
+- Officially linked external policy hosts are supported.
+- Every selection or rejection has an inspectable reason.
+- No original-page fetch prerequisite remains.
+Phase 3 — Complete bounded text processing and grounded findings
+Changes
+- Replace the silent 60,000-character selection cap with explicit section processing and coverage.
+- Implement multiple categorized findings and source references.
+- Preserve unavailable supplements in the manifest.
+- Validate quotations and reject malformed model responses.
+- Add evidence-based summaries without unsupported legal conclusions.
+Exit criteria
+- Late-document clauses are eligible for analysis.
+- Failed or skipped sections produce partial.
+- Every displayed finding resolves to supporting source text.
+- A benign clause cannot label the entire platform safe.
+Phase 4 — Rendered-page capture
+Changes
+- Add user-initiated Chrome capture, preview, and consent.
+- Add bounded capture ingestion and snapshot identity.
+- Keep captured content out of public-document caches.
+- Reuse the existing sanitization and evidence pipeline.
+Exit criteria
+- A JavaScript-rendered policy can be analyzed from an authorized snapshot.
+- No cookies, storage, or form values are exported.
+- Navigating the tab invalidates the pending capture approval.
+Phase 5 — PDF support
+Changes
+- Add bounded PDF retrieval, isolated parsing, and page citations.
+- Report encrypted/scanned/unsupported documents explicitly.
+Exit criteria
+- Text PDFs produce traceable findings.
+- Parser failure cannot crash or indefinitely occupy the API.
+- Unreadable pages prevent a misleading complete-coverage result.
+Phase 6 — Safe actions, caching, and release readiness
+Changes
+- Replace guessed privacy@domain addresses with sourced contact details.
+- Remove TLD-only jurisdiction assumptions.
+- Require user jurisdiction/context and human review for legal drafts.
+- Add bounded, in-memory caching for public policy documents, keyed by source and context.
+- Provide “Refresh from source.”
+- Update documentation to describe cloud analysis and actual limitations accurately.
+Proposed acceptance scenarios
+- Wikipedia reader versus donor policy.
+- Blocked account page with accessible public policy.
+- Cross-domain policy hosting.
+- Localized and product-specific supplements.
+- JavaScript policy, text PDF, and scanned PDF.
+- Anti-bot challenge and rate limiting.
+- Model outage, invalid quotation, and contradictory passages.
+- Budget exhaustion, cancellation, tab navigation, and canary detection.
+These are implementation acceptance criteria; no tests or live verification have been run.

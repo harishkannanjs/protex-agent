@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Protex Guardian</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <div class="ambient-glow"></div>
+  <div class="ambient-glow-secondary"></div>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon">🛡️</span>
+        <h1 class="brand-name">Protex</h1>
+      </div>
+      <div class="status-badge status-idle" id="statusBadge">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">Idle</span>
+      </div>
+    </header>
+
+    <!-- View Switcher Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" id="tabScannerBtn">
+        <span class="tab-icon">⚡</span>
+        <span>Scanner</span>
+      </button>
+      <button class="nav-tab" id="tabDashboardBtn">
+        <span class="tab-icon">📊</span>
+        <span>Dashboard</span>
+        <span class="tab-badge" id="tabTraceCount">0</span>
+      </button>
+    </nav>
+
+    <!-- Scanner View -->
+    <main id="scannerView">
+      <!-- Active Target Info -->
+      <section class="target-card">
+        <div class="target-card-header">
+          <span class="target-label">ACTIVE TARGET</span>
+          <span class="target-status-indicator status-live" id="targetStatusIndicator">
+            <span class="target-status-dot"></span>
+            <span class="target-status-text" id="targetStatusText">READY</span>
+          </span>
+        </div>
+        <div class="target-url-wrapper">
+          <span class="target-url-icon">🌐</span>
+          <div class="target-url" id="targetUrl">Detecting active tab...</div>
+        </div>
+      </section>
+
+      <!-- Mail MCP Agent Configuration Card -->
+      <section class="card mail-mcp-card" id="mailMcpCard">
+        <div class="mail-mcp-header">
+          <div class="mail-mcp-title-row">
+            <span class="mail-mcp-icon">📬</span>
+            <div class="mail-mcp-titles">
+              <span class="mail-mcp-title">Mail MCP Agent</span>
+              <span class="mail-mcp-subtitle" id="mailMcpSubtitle">Autonomous correspondence dispatcher</span>
+            </div>
+          </div>
+          <span class="mail-mcp-badge badge-off" id="mailMcpBadge">DISCONNECTED</span>
+        </div>
+
+        <div class="mail-mcp-body">
+          <div class="mail-mcp-account-info hidden" id="mailMcpAccountInfo">
+            <div class="mail-pills-row">
+              <div class="mail-address-pill">
+                <span class="mail-dot">●</span>
+                <span class="mail-address-text" id="mailMcpAddress">none@mail</span>
+              </div>
+              <div class="mail-provider-pill" id="mailProviderBadge">REAL (SMTP/IMAP)</div>
+            </div>
+            <div class="mail-model-pill" id="mailModelBadge" title="Autonomous AI model handling this mailbox">
+              <span>🤖</span> <span id="mailModelText">Gemini 2.5 Flash</span>
+            </div>
+            <div class="mail-mcp-actions">
+              <button class="btn btn-xs btn-outline" id="mailInboxBtn" title="View autonomous email threads">
+                <span>💬 Threads</span>
+                <span class="mail-badge-count" id="mailThreadCount">0</span>
+              </button>
+              <button class="btn btn-xs btn-outline" id="mailSyncBtn" title="Check mail inbox">
+                🔄 Sync
+              </button>
+              <button class="btn btn-xs btn-ghost" id="mailDisconnectBtn" title="Disconnect mailbox">
+                Disconnect
+              </button>
+            </div>
+          </div>
+
+          <div class="mail-mcp-unconnected" id="mailMcpUnconnected">
+            <div class="mail-unconnected-desc">
+              Connect your email so Protex Agent can send reports and monitor responses on your behalf.
+            </div>
+            <div class="mail-setup-row">
+              <button class="btn btn-secondary btn-sm" id="openMailSetupBtn">
+                <span>⚡ Setup Mail MCP</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setup Panel (collapsible) -->
+        <div class="mail-setup-panel hidden" id="mailMcpSetupPanel">
+          <div class="setup-panel-header">
+            <span>Mail MCP Configuration</span>
+            <button class="btn-close-sm" id="closeMailSetupBtn">✕</button>
+          </div>
+
+          <!-- Configuration Mode Switcher Tabs -->
+          <div class="mcp-setup-tabs">
+            <button type="button" class="mcp-tab-btn active" id="mcpTabGuerrillaBtn">
+              <span>⚡ Guerrilla Demo (1-Click)</span>
+            </button>
+            <button type="button" class="mcp-tab-btn" id="mcpTabRealBtn">
+              <span>📧 Connect Real Mail (SMTP/IMAP)</span>
+            </button>
+          </div>
+
+          <div class="setup-panel-content">
+            <!-- 1-Click Guerrilla Demo Panel -->
+            <div class="demo-box" id="mcpGuerrillaPanel">
+              <div class="demo-box-badge">RECOMMENDED FOR DEMO</div>
+              <div class="demo-box-title">Setup Guerrilla Mail for Demo</div>
+              <div class="demo-box-desc">
+                Instantly provisions a live disposable email address with Guerrilla Mail. Your agent will autonomously send reports, poll for replies, and analyze company correspondence.
+              </div>
+              <button class="btn btn-primary btn-sm btn-guerrilla" id="setupGuerrillaBtn">
+                <span>⚡ Setup Guerrilla for Demo</span>
+              </button>
+            </div>
+
+            <!-- Connect Real Mail Panel -->
+            <div class="real-mail-box hidden" id="mcpRealPanel">
+              <div class="real-mail-badge">ENTERPRISE & PERSONAL MAILBOX</div>
+              <div class="real-mail-title">Connect Real User Mailbox</div>
+              <div class="real-mail-desc">
+                Connect your real email via standard SMTP/IMAP. The agent will send statutory erasure notices directly to corporate privacy offices and read their incoming responses.
+              </div>
+
+              <div class="mcp-form-group">
+                <label for="realMailPreset">EMAIL PROVIDER PRESET</label>
+                <select id="realMailPreset" class="starlight-select">
+                  <option value="gmail" selected>Google Gmail (App Password)</option>
+                  <option value="outlook">Microsoft Outlook / Office 365</option>
+                  <option value="yahoo">Yahoo Mail</option>
+                  <option value="custom">Custom SMTP / IMAP Server</option>
+                </select>
+              </div>
+
+              <div class="mcp-preset-hint" id="realMailPresetHint">
+                💡 Gmail Tip: Use your full Gmail address and a 16-character App Password (Google Account &gt; Security &gt; 2-Step Verification &gt; App Passwords).
+              </div>
+
+              <div class="mcp-form-group">
+                <label for="realMailEmail">EMAIL ADDRESS</label>
+                <input type="email" id="realMailEmail" placeholder="yourname@gmail.com" class="starlight-input" autocomplete="off" />
+              </div>
+
+              <div class="mcp-form-group">
+                <label for="realMailPassword">APP PASSWORD / PASSWORD</label>
+                <input type="password" id="realMailPassword" placeholder="16-character App Password" class="starlight-input" autocomplete="off" />
+              </div>
+
+              <!-- Collapsible Advanced Server Configuration -->
+              <div class="mcp-advanced-toggle-row">
+                <button type="button" class="btn-link-subtle" id="toggleRealAdvancedBtn">
+                  <span>⚙️ Advanced Server Settings</span>
+                </button>
+              </div>
+
+              <div class="mcp-advanced-drawer hidden" id="realMailAdvancedDrawer">
+                <div class="mcp-form-row">
+                  <div class="mcp-form-group flex-1">
+                    <label for="realMailSmtpHost">SMTP HOST</label>
+                    <input type="text" id="realMailSmtpHost" value="smtp.gmail.com" class="starlight-input" />
+                  </div>
+                  <div class="mcp-form-group width-sm">
+                    <label for="realMailSmtpPort">PORT</label>
+                    <input type="number" id="realMailSmtpPort" value="587" class="starlight-input" />
+                  </div>
+                </div>
+                <div class="mcp-form-row">
+                  <div class="mcp-form-group flex-1">
+                    <label for="realMailImapHost">IMAP HOST</label>
+                    <input type="text" id="realMailImapHost" value="imap.gmail.com" class="starlight-input" />
+                  </div>
+                  <div class="mcp-form-group width-sm">
+                    <label for="realMailImapPort">PORT</label>
+                    <input type="number" id="realMailImapPort" value="993" class="starlight-input" />
+                  </div>
+                </div>
+                <div class="mcp-form-row-checkbox">
+                  <label class="starlight-checkbox-label">
+                    <input type="checkbox" id="realMailUseTls" checked />
+                    <span>Use STARTTLS / SSL Encryption</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="mcp-status-msg hidden" id="realMailStatusMsg"></div>
+
+              <button type="button" class="btn btn-primary btn-sm btn-connect-real" id="connectRealMailBtn">
+                <span>🔗 Connect & Verify Mailbox</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Agent Mode Autonomous Protection Card -->
+      <section class="agent-mode-card" id="agentModeCard">
+        <div class="agent-mode-info">
+          <div class="agent-mode-title-row">
+            <span class="agent-mode-icon">🤖</span>
+            <span class="agent-mode-title">Agent Mode</span>
+            <span class="agent-mode-badge badge-off" id="agentModeBadge">OFF</span>
+          </div>
+          <div class="agent-mode-desc">
+            Autonomous policy & security scan. Deduplicates by domain daily to preserve tokens.
+          </div>
+        </div>
+        <label class="switch-control" title="Toggle autonomous agent scanning">
+          <input type="checkbox" id="agentModeToggle" />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </label>
+      </section>
+
+      <!-- Scan Action -->
+      <section class="action-section">
+        <button class="btn btn-primary" id="scanBtn">
+          <span class="btn-icon">⚡</span>
+          <span class="btn-text">Scan Current Tab</span>
+        </button>
+        <div class="headless-status hidden" id="headlessStatus">
+          <span class="headless-dot">●</span>
+          <span>Discovering privacy policy & security evidence...</span>
+        </div>
+      </section>
+
+      <!-- Results Section (hidden by default) -->
+      <section class="results-section hidden" id="resultsSection" aria-live="polite">
+        <div class="section-title-row">
+          <span class="section-title">ANALYSIS RESULTS</span>
+          <span class="card-badge badge-neutral" id="resultsBadge">LIVE REPORT</span>
+        </div>
+
+        <!-- Policy Risk Card -->
+        <div class="card result-card" id="policyCard">
+          <div class="card-header">
+            <span class="card-title">Policy Evidence</span>
+            <span class="card-badge badge-gray" id="policyBadge">NOT ANALYZED</span>
+          </div>
+          <div class="card-body" id="policyDetails">
+            No policy text has been analyzed.
+          </div>
+        </div>
+        <div id="resolvedUrlDisplay" class="resolved-url-display hidden"></div>
+
+        <!-- Breach Exposure Card -->
+        <div class="card result-card" id="breachCard">
+          <div class="card-header">
+            <span class="card-title">Breach Exposure</span>
+            <span class="card-badge badge-gray" id="breachBadge">NOT CHECKED</span>
+          </div>
+          <div class="card-body" id="breachDetails">
+            No breach lookup has completed.
+          </div>
+          <!-- Collapsible metadata pill for breach details -->
+          <div class="breach-meta-pill hidden" id="breachMetaPill" title="Verified against XposedOrNot public data exposure ledger">
+            <span class="pill-dot-indicator">●</span>
+            <span class="pill-text" id="breachMetaTags">XposedOrNot public corpus</span>
+          </div>
+        </div>
+
+        <!-- Dual-Negative Violation Report Confirmation CTA -->
+        <div class="card dual-negative-card hidden" id="dualNegativeContainer">
+          <div class="dual-negative-header">
+            <span class="dual-negative-icon">🚨</span>
+            <div class="dual-negative-text">
+              <div class="dual-negative-title">CRITICAL RISK & BREACH DETECTED</div>
+              <div class="dual-negative-subtitle">Both predatory policy clauses and verified breach records confirmed.</div>
+            </div>
+          </div>
+          <button class="btn btn-report" id="reportViolationBtn">
+            <span class="report-btn-icon">⚡</span>
+            <span>Report Violation via Agent</span>
+          </button>
+        </div>
+
+        <!-- Draft Legal Request Action -->
+        <a class="btn btn-secondary disabled" id="draftLegalBtn" href="#" aria-disabled="true">
+          <span class="btn-icon" id="draftBtnIcon">📜</span>
+          <span class="btn-text" id="draftBtnText">Draft Unavailable — Review Required</span>
+        </a>
+      </section>
+
+      <!-- Find your Data Exposure Section -->
+      <section class="exposure-finder-section" id="exposureFinderSection">
+        <div class="card exposure-card">
+          <!-- Card Header / Collapsed View -->
+          <div class="exposure-card-header">
+            <div class="exposure-title-group">
+              <span class="exposure-header-icon">🔎</span>
+              <div>
+                <div class="exposure-title-row">
+                  <span class="exposure-title">FIND YOUR DATA EXPOSURE</span>
+                  <span class="exposure-vault-badge" id="vaultStatusBadge" title="Data encrypted with AES-256-GCM">🔒 ENCRYPTED</span>
+                </div>
+                <div class="exposure-subtitle">Audits the whole internet for your personal data, credentials & images</div>
+              </div>
+            </div>
+            <button class="btn-icon-subtle exposure-toggle-btn" id="toggleExposureFormBtn" title="Configure or update your exposure search profile">
+              <span id="toggleExposureIcon">⚙️</span>
+            </button>
+          </div>
+
+          <!-- Quick Action CTA Row (Visible when collapsed) -->
+          <div class="exposure-cta-row" id="exposureCtaRow">
+            <button class="btn btn-exposure-scan" id="runExposureScanBtn">
+              <span class="btn-icon">⚡</span>
+              <span class="btn-text">Find your Data exposure</span>
+            </button>
+            <div class="exposure-target-summary" id="exposureTargetSummary">
+              <span class="summary-chip" id="summaryEmailChip">No email set</span>
+              <span class="summary-chip" id="summaryHandleChip">No handle set</span>
+            </div>
+          </div>
+
+          <!-- Autonomous Hourly Protection Status Bar -->
+          <div class="exposure-hourly-status-bar hidden" id="exposureHourlyStatusBar">
+            <div class="hourly-status-left">
+              <span class="hourly-pulse-icon">⚡</span>
+              <div class="hourly-status-text-group">
+                <div class="hourly-status-title">AUTONOMOUS HOURLY RADAR</div>
+                <div class="hourly-status-desc" id="exposureHourlyDesc">Next rotating vector scan in ~60m</div>
+              </div>
+            </div>
+            <div class="hourly-status-right">
+              <span class="badge badge-cyan" id="exposureCycleBadge">CYCLE 1</span>
+            </div>
+          </div>
+
+          <!-- Expandable Detail Form (Hidden by default when configured) -->
+          <div class="exposure-form-drawer hidden" id="exposureFormDrawer">
+            <div class="drawer-header-notice">
+              <span class="notice-icon">🛡️</span>
+              <span class="notice-text">Saved locally in extension storage with AES-256-GCM encryption. Zero plaintext leaks.</span>
+            </div>
+
+            <form id="exposureProfileForm" class="exposure-form" onsubmit="return false;">
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="exposureName">FULL NAME</label>
+                  <input type="text" id="exposureName" placeholder="e.g. Alex Mercer" autocomplete="off" />
+                </div>
+                <div class="form-group flex-1">
+                  <label for="exposureDob">DATE OF BIRTH</label>
+                  <input type="date" id="exposureDob" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="exposureEmail">PRIMARY EMAIL</label>
+                  <input type="email" id="exposureEmail" placeholder="e.g. alex@example.com" autocomplete="off" />
+                </div>
+                <div class="form-group flex-1">
+                  <label for="exposureUsername">USERNAME / ALIAS</label>
+                  <input type="text" id="exposureUsername" placeholder="e.g. alexm_sec" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="exposurePhone">PHONE NUMBER</label>
+                  <input type="tel" id="exposurePhone" placeholder="e.g. +1-555-0199" autocomplete="off" />
+                </div>
+                <div class="form-group flex-1">
+                  <label for="exposureCard">PAYMENT CARD (BIN / LAST 4)</label>
+                  <input type="text" id="exposureCard" placeholder="e.g. 4111-22**-****-1234" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="exposureImageInput">AVATAR / PROFILE PHOTO (REVERSE SEARCH)</label>
+                <div class="image-upload-wrapper">
+                  <input type="file" id="exposureImageInput" accept="image/*" class="image-file-input" />
+                  <div class="image-preview-box" id="imagePreviewBox">
+                    <img id="exposureImageThumb" class="hidden" alt="Profile preview" />
+                    <span id="imageUploadPlaceholder">📷 Click or drag photo to audit reverse image exposure</span>
+                  </div>
+                  <button type="button" class="btn-xs btn-ghost hidden" id="removeImageBtn">✕ Remove</button>
+                </div>
+              </div>
+
+              <div class="form-actions-row">
+                <button type="button" class="btn btn-secondary btn-sm" id="collapseExposureBtn">Collapse</button>
+                <button type="button" class="btn btn-danger-outline btn-sm" id="clearExposureDataBtn" title="Wipe encrypted vault data">Clear Vault</button>
+                <button type="button" class="btn btn-primary btn-sm" id="saveAndScanExposureBtn">
+                  <span>💾 Save & Audit Exposure</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- In-Section Live Progress Stepper -->
+          <div class="exposure-progress-container hidden" id="exposureProgressContainer">
+            <div class="progress-spinner-row">
+              <span class="spinner-dot">●</span>
+              <span class="progress-status-text" id="exposureProgressText">Querying dark web breach archives...</span>
+            </div>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="exposureProgressBar"></div>
+            </div>
+          </div>
+
+          <!-- In-Section Live Results Container -->
+          <div class="exposure-results-container hidden" id="exposureResultsContainer">
+            <!-- Clean / Safe State Card -->
+            <div class="clean-exposure-card hidden" id="exposureCleanCard">
+              <div class="clean-icon-wrapper">🛡️</div>
+              <div class="clean-content">
+                <div class="clean-title">You are safe still now.</div>
+                <div class="clean-desc" id="cleanExposureDesc">No active exposures detected across surveyed breach ledgers, paste repositories, or indexed public profiles.</div>
+                <div class="clean-rotation-pill hidden" id="cleanRotationPill">
+                  <span class="rotation-icon">🔄</span>
+                  <span id="cleanRotationText">Active Focus: All Vectors</span>
+                </div>
+                <div class="clean-meta" id="cleanAuditMeta">Audited email, handles & cards against XposedOrNot and public OSINT corpuses.</div>
+              </div>
+            </div>
+
+            <!-- Exposure Alert State Card -->
+            <div class="alert-exposure-card hidden" id="exposureAlertCard">
+              <div class="alert-header">
+                <div class="alert-badge-group">
+                  <span class="badge badge-critical" id="exposureRiskBadge">CRITICAL RISK</span>
+                  <span class="badge badge-neutral" id="exposureCountBadge">0 Breaches</span>
+                </div>
+                <div class="alert-verdict" id="exposureVerdictText">Data Exposure Detected</div>
+              </div>
+
+              <div class="alert-summary" id="exposureSummaryText"></div>
+
+              <!-- Hourly Cycle Rotation Info Pill -->
+              <div class="exposure-rotation-info hidden" id="exposureRotationInfo">
+                <span class="rotation-icon">🔄</span>
+                <span class="rotation-text" id="exposureRotationText">Active Focus: Credentials & Password Risks</span>
+              </div>
+
+              <!-- Financial Exposure Warning Pill -->
+              <div class="exposure-pill exposure-pill-danger hidden" id="cardCompromisePill">
+                <span>💳 Financial Card Indicator: Card details were exposed in merchant breaches.</span>
+              </div>
+
+              <!-- Avatar Exposure Warning Pill -->
+              <div class="exposure-pill exposure-pill-warning hidden" id="avatarCompromisePill">
+                <span>🖼️ Avatar Footprint: Your profile photo is publicly indexed on Gravatar/WordPress networks.</span>
+              </div>
+
+              <!-- Breaches List Accordion -->
+              <div class="exposure-incidents-list" id="exposureIncidentsList"></div>
+
+              <!-- OSINT Footprints List -->
+              <div class="exposure-footprint-box" id="exposureFootprintBox">
+                <div class="footprint-title">PUBLIC DIGITAL FOOTPRINTS:</div>
+                <div class="footprint-tags" id="exposureFootprintTags"></div>
+              </div>
+
+              <!-- Agent Strategic Recommendations -->
+              <div class="agent-recommendations-card" id="agentRecommendationsCard">
+                <div class="agent-rec-header">
+                  <span>🤖</span>
+                  <span>AGENT MITIGATION DIRECTIVES</span>
+                </div>
+                <ul class="agent-rec-list" id="agentRecList"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Emergency Kill Switch (Red Card at bottom) -->
+      <section class="kill-switch-section">
+        <div class="card kill-switch-card">
+          <div class="kill-card-header">
+            <span class="kill-warning-icon">⚠️</span>
+            <div class="kill-header-text">
+              <div class="kill-title">EMERGENCY KILL SWITCH</div>
+              <div class="kill-subtitle">Stop new work and discard pending scan results</div>
+            </div>
+          </div>
+          <button class="btn btn-danger" id="killBtn">
+            TRIGGER SYSTEM SHUTDOWN
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Dashboard & Audit View -->
+    <main id="dashboardView" class="hidden">
+      <!-- Dashboard Header Controls -->
+      <div class="dashboard-header">
+        <div class="dash-title-group">
+          <div class="dash-title">SECURITY DASHBOARD</div>
+          <div class="dash-subtitle">Local scan telemetry & audit trail</div>
+        </div>
+        <div class="dash-actions">
+          <button class="btn-icon-subtle" id="refreshTracesBtn" title="Refresh trace log">
+            🔄
+          </button>
+          <button class="btn-rearm-pill hidden" id="resetSystemBtn" title="Re-arm system after kill switch">
+            🟢 Re-arm
+          </button>
+        </div>
+      </div>
+
+      <!-- Metrics Grid -->
+      <section class="metrics-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="statTotalScans">0</div>
+          <div class="stat-label">Total Scans</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value stat-warning" id="statLiabilities">0</div>
+          <div class="stat-label">Potential Concerns</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value stat-danger" id="statBreaches">0</div>
+          <div class="stat-label">Breaches</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value stat-ok" id="statCanaries">0</div>
+          <div class="stat-label">Threats Blocked</div>
+        </div>
+      </section>
+
+      <!-- System Health Indicator Card -->
+      <section class="card system-health-card" id="systemHealthCard">
+        <div class="health-header">
+          <span class="health-dot" id="healthDot">●</span>
+          <span class="health-status-title" id="healthStatusTitle">System Armed & Operational</span>
+        </div>
+        <div class="health-desc" id="healthDesc">
+          HTML sanitization and outbound target protection enabled. Policy excerpts are processed by Gemini. Local audit logging to traces/audit.jsonl.
+        </div>
+      </section>
+
+      <!-- Audit Log & Live Traces Section -->
+      <section class="audit-section">
+        <div class="section-title-row">
+          <span class="section-title">AUDIT LOG & LIVE TRACES</span>
+          <span class="audit-count-badge" id="auditCountBadge">0 records</span>
+        </div>
+        <div class="audit-list" id="auditList">
+          <div class="audit-empty-state">Loading audit traces...</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Report Review & Dispatch Modal -->
+  <div class="modal-overlay hidden" id="reportModalOverlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-icon">🚨</span>
+          <span class="modal-title">Formal Privacy & Breach Notice</span>
+        </div>
+        <button class="modal-close-btn" id="closeReportModalBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="report-meta-grid">
+          <div class="meta-field">
+            <label>TO (DATA PROTECTION OFFICER)</label>
+            <input type="text" id="reportRecipientInput" class="modal-input" readonly />
+          </div>
+          <div class="meta-field">
+            <label>FROM (AGENT MAIL MCP)</label>
+            <input type="text" id="reportSenderInput" class="modal-input" readonly />
+          </div>
+          <div class="meta-field">
+            <label>SUBJECT</label>
+            <input type="text" id="reportSubjectInput" class="modal-input" />
+          </div>
+        </div>
+        <div class="report-body-group">
+          <label>STATUTORY NOTICE & FACTUAL EVIDENCE</label>
+          <textarea id="reportBodyTextarea" class="modal-textarea" rows="10"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-actions-left" style="display:flex; gap:6px;">
+          <button class="btn btn-secondary btn-sm" id="copyReportBtn">📋 Copy</button>
+          <button class="btn btn-secondary btn-sm" id="openMailClientBtn" title="Launch default mail app (Gmail, Outlook, Apple Mail) to send directly to company">✉️ Open in Email App</button>
+        </div>
+        <div class="modal-actions-right">
+          <button class="btn btn-ghost btn-sm" id="cancelReportBtn">Cancel</button>
+          <button class="btn btn-report btn-sm" id="confirmSendReportBtn">
+            <span>🚀 Dispatch via Agent MCP</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Conversation Threads & Inbox Drawer Modal -->
+  <div class="modal-overlay hidden" id="conversationModalOverlay">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-icon">📬</span>
+          <span class="modal-title">Autonomous Correspondence Threads</span>
+        </div>
+        <div class="modal-header-actions">
+          <button class="btn btn-xs btn-outline" id="syncThreadInboxBtn">🔄 Sync Inbox</button>
+          <button class="modal-close-btn" id="closeConversationModalBtn">✕</button>
+        </div>
+      </div>
+      <div class="modal-body conversation-body">
+        <div class="thread-control-bar">
+          <div class="thread-info-pill">
+            <span class="mail-dot">●</span>
+            <span id="activeMailboxDisplay">user@guerrillamailblock.com</span>
+          </div>
+          <button class="btn btn-xs btn-simulate" id="simulateReplyBtn" title="Simulate a formal DPO reply for demo">
+            🧪 Simulate Company Reply (Demo)
+          </button>
+        </div>
+        <div class="conversation-thread-list" id="conversationThreadList">
+          <div class="thread-empty-state">No active correspondence threads yet. Dispatched reports will appear here.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+  <script src="monitor-ui.js"></script>
+</body>
+</html>
